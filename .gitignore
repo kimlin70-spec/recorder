@@ -1,0 +1,5 @@
+# created by START.bat on first run (uv, Python, libraries, model, logs)
+runtime/
+__pycache__/
+*.pyc
+.venv/

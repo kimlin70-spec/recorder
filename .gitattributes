@@ -1,0 +1,4 @@
+# Windows batch files are stored with CRLF line endings exactly as cmd.exe needs them
+# (no conversion, so ZIP downloads and clones on any OS keep CRLF).
+*.bat -text
+*.wav binary
