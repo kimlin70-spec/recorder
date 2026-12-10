@@ -26,9 +26,9 @@ from typing import Callable
 import numpy as np
 
 MODEL_ID = "facebook/wav2vec2-lv-60-espeak-cv-ft"
-# 내려받을 모델 버전. "main"이면 HuggingFace의 최신 커밋을 쓰고,
-# 실제로 받은 커밋 번호는 model_ready.json에 기록됩니다.
-MODEL_REVISION = "main"
+# 내려받을 모델 버전: Windows에서 검증한 HuggingFace 커밋으로 고정합니다.
+# (저장소가 나중에 바뀌어도 같은 파일을 받습니다. 받은 정보는 model_ready.json에 기록)
+MODEL_REVISION = "ae45363bf3413b374fecd9dc8bc1df0e24c3b7f4"
 
 SAMPLE_RATE = 16_000            # 모델 입력 샘플레이트
 HOP = 320                       # wav2vec2 특징 추출기의 보폭 = 20ms 한 프레임

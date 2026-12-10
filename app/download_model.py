@@ -5,6 +5,7 @@ START.bat 이 자동으로 실행하므로 직접 실행할 필요는 없습니�
 
 from __future__ import annotations
 
+import logging
 import os
 import sys
 import time
@@ -35,6 +36,9 @@ def _use_windows_certificates() -> None:
 def download() -> None:
     os.environ.setdefault("HF_HUB_DISABLE_TELEMETRY", "1")
     from huggingface_hub import HfApi, snapshot_download
+
+    # 서버가 보내는 "HF_TOKEN을 설정하라"는 영어 안내는 숨김 (로그인 없이 받는 공개 모델)
+    logging.getLogger("huggingface_hub.utils._http").setLevel(logging.ERROR)
 
     target = eng.MODEL_DIR
     print(f"[모델] {eng.MODEL_ID}")
