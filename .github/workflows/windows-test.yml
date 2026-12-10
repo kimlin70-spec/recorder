@@ -80,6 +80,16 @@ jobs:
           $files = (Get-ChildItem $m | ForEach-Object { "$($_.Name)=$($_.Length)" }) -join ' '
           Write-Notice "model" "$ready`nfiles: $files`npad=$($cfg.pad_token_id) vocab_size=$($cfg.vocab_size) feat_norm=$($cfg.feat_extract_norm) stable_ln=$($cfg.do_stable_layer_norm)`nvocab: $vocab"
 
+      - name: Font coverage of the model's IPA symbols
+        continue-on-error: true
+        run: |
+          . $env:HELPERS
+          $py = Join-Path $env:APPROOT "runtime\venv\Scripts\python.exe"
+          $vocab = Join-Path $env:APPROOT "runtime\model\wav2vec2-lv-60-espeak-cv-ft\vocab.json"
+          $out = & $py "$env:GITHUB_WORKSPACE\.github\scripts\glyph_check.py" $vocab
+          Write-Host $out
+          Write-Notice "glyphs" "$out"
+
       - name: Command-line transcription of the sample WAV
         run: |
           . $env:HELPERS

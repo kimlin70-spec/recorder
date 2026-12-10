@@ -191,11 +191,8 @@ if not exist "%UV_DL%" call :download_ps "%UV_WHEEL_URL%" "%UV_DL%"
 if not exist "%UV_DL%" exit /b 1
 call :check_sha256 "%UV_DL%" "%UV_WHEEL_SHA256%"
 if errorlevel 1 goto ensure_uv_badhash
-if exist "%UV_TMP%" rd /s /q "%UV_TMP%"
-mkdir "%UV_TMP%"
-tar.exe -xf "%UV_DL%" -C "%UV_TMP%" >nul 2>&1
-if not exist "%UV_EXTRACTED%" powershell -NoProfile -NonInteractive -Command "Expand-Archive -LiteralPath '%UV_DL%' -DestinationPath '%UV_TMP%' -Force"
-if not exist "%UV_EXTRACTED%" exit /b 1
+call :unzip_uv
+if errorlevel 1 exit /b 1
 move /y "%UV_EXTRACTED%" "%UV_EXE%" >nul
 rd /s /q "%UV_TMP%" >nul 2>&1
 del /f /q "%UV_DL%" >nul 2>&1
@@ -207,9 +204,22 @@ del /f /q "%UV_DL%" >nul 2>&1
 echo   내려받은 파일이 올바르지 않습니다. (SHA256 불일치)
 exit /b 1
 
+:unzip_uv
+rem tar.exe gets only short ASCII relative paths: it cannot handle every non-ASCII folder name
+if exist "%UV_TMP%" rd /s /q "%UV_TMP%"
+mkdir "%UV_TMP%"
+pushd "%UV_TMP%"
+tar.exe -xf "..\uv-download.zip" >nul 2>&1
+popd
+if exist "%UV_EXTRACTED%" exit /b 0
+rd /s /q "%UV_TMP%" >nul 2>&1
+powershell -NoProfile -NonInteractive -Command "Add-Type -AssemblyName System.IO.Compression.FileSystem; [System.IO.Compression.ZipFile]::ExtractToDirectory('%UV_DL%', '%UV_TMP%')"
+if exist "%UV_EXTRACTED%" exit /b 0
+exit /b 1
+
 :download_ps
 echo   PowerShell 로 다시 내려받는 중...
-powershell -NoProfile -NonInteractive -Command "$ProgressPreference='SilentlyContinue'; [Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; Invoke-WebRequest -UseBasicParsing -Uri '%~1' -OutFile '%~2'"
+powershell -NoProfile -NonInteractive -Command "[Net.ServicePointManager]::SecurityProtocol = [Net.ServicePointManager]::SecurityProtocol -bor 3072; $w = New-Object Net.WebClient; if ($w.Proxy) { $w.Proxy.Credentials = [Net.CredentialCache]::DefaultNetworkCredentials }; $w.DownloadFile('%~1', '%~2')"
 exit /b 0
 
 :check_sha256

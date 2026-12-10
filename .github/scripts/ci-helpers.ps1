@@ -1,5 +1,9 @@
 # Helpers for .github/workflows/windows-test.yml (not used by the program itself)
 
+# read UTF-8 output of python.exe correctly (IPA symbols)
+[Console]::OutputEncoding = [System.Text.Encoding]::UTF8
+$OutputEncoding = [System.Text.Encoding]::UTF8
+
 function Write-Notice([string]$Title, [string]$Message) {
     $m = $Message.Replace('%', '%25').Replace("`r", '%0D').Replace("`n", '%0A')
     Write-Output "::notice title=$Title::$m"
