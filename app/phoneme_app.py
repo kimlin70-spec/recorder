@@ -35,6 +35,7 @@ APP_TITLE = "영어 음소 받아쓰기 (IPA)"
 APP_VERSION = "1.0.0"
 MAX_RECORD_SEC = 5 * 60      # 5분이 지나면 자동으로 녹음 중지
 MIN_RECORD_SEC = 0.3
+STOP_TAIL_SEC = 0.4           # [녹음 중지] 뒤에도 잠깐 더 받아서 말끝(장치 버퍼에 남은 소리)이 잘리지 않게
 LOG_DIR = eng.RUNTIME_DIR / "logs"
 
 log = logging.getLogger("phoneme_app")
@@ -443,13 +444,14 @@ class App:
             btn.configure(text="■  녹음 중지", state="normal", bg=COLORS["stop"], fg="white",
                           activebackground=COLORS["stop_active"], activeforeground="white", cursor="hand2")
         else:
-            label = {"loading": "준비 중...", "busy": "변환 중...", "error": "사용 불가"}.get(state, "...")
+            label = {"loading": "준비 중...", "stopping": "변환 중...", "busy": "변환 중...",
+                     "error": "사용 불가"}.get(state, "...")
             btn.configure(text=label, state="disabled", bg=COLORS["disabled_bg"],
                           disabledforeground=COLORS["disabled_fg"], cursor="arrow")
         ready_like = state in ("ready",)
         self.device_combo.configure(state="readonly" if ready_like and self.device_items else "disabled")
         self.refresh_btn.configure(state="normal" if ready_like and self.recorder.available else "disabled")
-        self._show_progress(state in ("loading", "busy"))
+        self._show_progress(state in ("loading", "stopping", "busy"))
         if state != "recording":
             self._draw_meter(0.0)
 
@@ -595,6 +597,14 @@ class App:
     def stop_recording(self, auto: bool = False) -> None:
         if self.state != "recording":
             return
+        # 버튼을 누른 순간 바로 끊으면 마지막 소리가 잘리기 쉬워서 조금 더 녹음한 뒤 멈춤
+        self._set_state("stopping")
+        self._set_status("음소로 변환하는 중...")
+        self.root.after(int(STOP_TAIL_SEC * 1000), lambda: self._finish_recording(auto))
+
+    def _finish_recording(self, auto: bool) -> None:
+        if self.state != "stopping":
+            return
         try:
             audio, rate = self.recorder.stop()
         except Exception as e:
@@ -605,7 +615,7 @@ class App:
         seconds = len(audio) / rate if rate else 0.0
         peak = float(np.abs(audio).max()) if len(audio) else 0.0
         log.info("녹음 끝: %.2f초, peak=%.4f, rate=%s", seconds, peak, rate)
-        if seconds < MIN_RECORD_SEC:
+        if seconds < MIN_RECORD_SEC + STOP_TAIL_SEC:
             self._set_state("ready")
             self._set_status("녹음이 너무 짧습니다. 버튼을 누르고 말한 뒤 다시 눌러 주세요.", "warn")
             return
