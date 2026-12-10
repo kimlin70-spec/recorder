@@ -89,7 +89,7 @@ call :ensure_uv
 if errorlevel 1 goto err_uv
 
 echo.
-echo [2/3] Python 과 음성 인식 라이브러리 설치 (약 700MB 내려받기)
+echo [2/3] Python 과 음성 인식 라이브러리 설치 (약 200MB 내려받기)
 set "ATTEMPT=0"
 :deps_try
 set /a ATTEMPT+=1

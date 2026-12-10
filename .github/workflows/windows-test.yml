@@ -53,9 +53,15 @@ jobs:
           PHONEME_NO_LAUNCH: "1"
         run: |
           . $env:HELPERS
+          $free0 = (Get-PSDrive C).Free
           $r = Invoke-StartBat $env:APPROOT
-          Get-ChildItem (Join-Path $env:APPROOT "runtime") | Format-Table Name, LastWriteTime
-          Write-Notice "install" "exit=$($r.Code) seconds=$($r.Seconds)"
+          $used = [math]::Round(($free0 - (Get-PSDrive C).Free) / 1MB)
+          $rt = Join-Path $env:APPROOT "runtime"
+          Get-ChildItem $rt | Format-Table Name, LastWriteTime
+          $sizes = (Get-ChildItem $rt -Directory | ForEach-Object {
+            $sum = (Get-ChildItem $_.FullName -Recurse -File -Force -ErrorAction SilentlyContinue | Measure-Object Length -Sum).Sum
+            "$($_.Name)=$([math]::Round($sum / 1MB))MB" }) -join ' '
+          Write-Notice "install" "exit=$($r.Code) seconds=$($r.Seconds) disk_used=${used}MB folders(apparent): $sizes"
           if ($r.Code -ne 0) { exit 1 }
 
       - name: 2nd run takes the fast path
